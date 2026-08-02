@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEWOLYTA — Administrador</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="topnav">
+  <div class="brand">LEWOLYTA</div>
+  <div class="links">
+    <a href="index.html">Mostruário</a>
+    <a href="admin.html" class="current">Modo administrador</a>
+  </div>
+</div>
+
+<div class="page-wrap">
+
+  <!-- Login gate -->
+  <div class="admin-gate" id="gate">
+    <h1>Modo administrador</h1>
+    <p>Entre com o login do administrador para gerenciar peças, linhas e cores.</p>
+    <input type="email" id="gateEmail" placeholder="E-mail">
+    <input type="password" id="gatePassword" placeholder="Senha">
+    <div class="error" id="gateError"></div>
+    <button class="btn primary" id="gateBtn" style="width:100%;">Entrar</button>
+    <p style="font-size:11.5px; color:var(--ink-soft); margin-top:16px;">
+      O usuário admin é criado no painel do Supabase (Authentication → Users).
+    </p>
+  </div>
+
+  <!-- Admin dashboard (hidden until unlocked) -->
+  <div id="dashboard" style="display:none;">
+
+    <div class="admin-toolbar">
+      <div>
+        <div style="font-family:'Newsreader',serif; font-size:22px; font-weight:600;">Painel administrador</div>
+        <div style="font-size:12.5px; color:var(--ink-soft);">Alterações são salvas na nuvem — qualquer pessoa que abrir o site já vê (em até 15s).</div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="exportBtn">Exportar catálogo (.json)</button>
+        <button class="btn danger" id="logoutBtn">Sair</button>
+      </div>
+    </div>
+
+    <div class="admin-grid">
+      <!-- LEFT: products / lines -->
+      <div>
+        <div class="card">
+          <h2>Nova peça / linha</h2>
+          <p class="card-sub">Cadastre um novo produto (ex: outra camiseta, moletom, linha nova).</p>
+
+          <div class="field-row">
+            <div class="field">
+              <label>Nome da peça</label>
+              <input type="text" id="newProdName" placeholder="Ex: T-Shirt Confort Adulto">
+            </div>
+            <div class="field">
+              <label>Referência</label>
+              <input type="text" id="newProdRef" placeholder="Ex: 7505">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label>Linha</label>
+              <input type="text" id="newProdLine" placeholder="Ex: Linha Cruzada">
+            </div>
+            <div class="field">
+              <label>Preço (R$)</label>
+              <input type="number" id="newProdPrice" placeholder="Ex: 95.00" step="0.01">
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Descrição</label>
+            <textarea id="newProdDesc" placeholder="Ex: Malha 100% algodão, gola careca..."></textarea>
+          </div>
+
+          <div class="field">
+            <label>Tamanhos (separados por vírgula)</label>
+            <input type="text" id="newProdSizes" placeholder="Ex: P, M, G, GG">
+          </div>
+
+          <button class="btn primary" id="addProductBtn" style="width:100%;">Adicionar peça</button>
+        </div>
+
+        <div class="card">
+          <h2>Peças cadastradas</h2>
+          <p class="card-sub">Clique numa peça para gerenciar suas cores ao lado.</p>
+          <div id="productList"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: variants for selected product -->
+      <div>
+        <div class="card" id="variantCard" style="display:none;">
+          <h2 id="variantCardTitle">Cores da peça</h2>
+          <p class="card-sub" id="variantCardSub"></p>
+
+          <div class="field-row">
+            <div class="field">
+              <label>Nome da cor</label>
+              <input type="text" id="newVarName" placeholder="Ex: Verde militar">
+            </div>
+            <div class="field" style="flex:0 0 90px;">
+              <label>Cor</label>
+              <div class="color-input-row">
+                <input type="color" id="newVarHex" value="#a9c7de">
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Foto (opcional)</label>
+            <div class="file-drop" id="varFileDrop">Clique para escolher uma foto</div>
+            <input type="file" id="varFileInput" accept="image/*" style="display:none;">
+          </div>
+
+          <button class="btn primary" id="addVariantBtn" style="width:100%;">Adicionar cor</button>
+
+          <div style="margin-top:18px;">
+            <div id="variantList"></div>
+          </div>
+        </div>
+
+        <div class="card" id="noProductSelected">
+          <p class="empty-state">Adicione ou selecione uma peça à esquerda para gerenciar suas cores.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

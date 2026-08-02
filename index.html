@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEWOLYTA — Mostruário</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="topnav">
+  <div class="brand">LEWOLYTA</div>
+  <div class="links">
+    <a href="index.html" class="current">Mostruário</a>
+    <a href="admin.html">Modo administrador</a>
+  </div>
+</div>
+
+<div class="page-wrap">
+  <div class="product-picker" id="productPicker"></div>
+
+  <div class="stage">
+    <div class="viewer">
+      <div class="viewer-head">
+        <div class="prod-name" id="prodName">—</div>
+        <div class="line-name" id="lineName">—</div>
+      </div>
+
+      <div class="photo-wrap" id="photoWrap"></div>
+
+      <div class="swatch-row" id="swatchRow"></div>
+      <div class="legend"><span class="dot"></span>Cores com foto cadastrada</div>
+    </div>
+
+    <div class="panel">
+      <p class="eyebrow" id="refEyebrow">Ref. — — Mostruário</p>
+      <h1 id="prodTitle">—</h1>
+      <p class="subtitle" id="prodDesc">—</p>
+
+      <ul class="spec-list">
+        <li><span>Cor</span><span id="colorName">—</span></li>
+        <li><span>Referência</span><span id="refSpec">—</span></li>
+        <li><span>Tamanho</span><span id="sizeName">—</span></li>
+        <li><span>Linha</span><span id="lineSpec">—</span></li>
+      </ul>
+
+      <p class="size-label">Tamanho</p>
+      <div class="size-row" id="sizeRow"></div>
+
+      <div class="price-row">
+        <div class="price" id="priceValue">R$ 0,00</div>
+        <div class="installment" id="installmentValue">ou 3x</div>
+      </div>
+
+      <button class="cta" id="addBtn">Adicionar ao carrinho</button>
+      <p class="note" id="feedback">Escolha a cor para ver a prévia.</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>
