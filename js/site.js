@@ -18,19 +18,36 @@ function currentProduct() {
 }
 
 function renderProductPicker() {
+  const wrap = document.getElementById('modelGalleryWrap');
   productPicker.innerHTML = '';
-  if (catalog.products.length <= 1) return; // no need to show picker for a single line
+  if (catalog.products.length <= 1) {
+    wrap.style.display = 'none';
+    return;
+  }
+  wrap.style.display = 'block';
+  document.getElementById('modelGalleryLabel').textContent = 'Escolha o modelo';
+
   catalog.products.forEach(p => {
-    const btn = document.createElement('button');
-    btn.textContent = p.name;
-    btn.className = p.id === currentProductId ? 'active' : '';
-    btn.addEventListener('click', () => {
+    const card = document.createElement('div');
+    card.className = 'model-card' + (p.id === currentProductId ? ' active' : '');
+
+    const thumbVariant = p.variants.find(v => v.image) || p.variants[0];
+    const thumbInner = thumbVariant
+      ? (thumbVariant.image
+          ? '<img src="' + thumbVariant.image + '" alt="' + p.name + '">'
+          : '<div class="thumb-color" style="background:' + thumbVariant.hex + '"></div>')
+      : '<div class="thumb-color" style="background:var(--canvas-line)"></div>';
+
+    card.innerHTML = '<div class="thumb">' + thumbInner + '</div><div class="name"></div>';
+    card.querySelector('.name').textContent = p.name;
+
+    card.addEventListener('click', () => {
       currentProductId = p.id;
       currentVariantId = null;
       currentSize = null;
       renderAll();
     });
-    productPicker.appendChild(btn);
+    productPicker.appendChild(card);
   });
 }
 

@@ -70,6 +70,18 @@ async function addProductDB(product) {
   if (error) throw error;
 }
 
+async function updateProductDB(product) {
+  const { error } = await supabaseClient.from('products').update({
+    name: product.name,
+    ref: product.ref,
+    line: product.line,
+    description: product.description,
+    price: product.price,
+    sizes: product.sizes
+  }).eq('id', product.id);
+  if (error) throw error;
+}
+
 async function deleteProductDB(productId) {
   const { error } = await supabaseClient.from('products').delete().eq('id', productId);
   if (error) throw error;
@@ -83,6 +95,16 @@ async function addVariantDB(variant) {
     hex: variant.hex,
     image_url: variant.image
   });
+  if (error) throw error;
+}
+
+async function updateVariantDB(variant) {
+  const payload = {
+    color_name: variant.colorName,
+    hex: variant.hex
+  };
+  if (variant.image !== undefined) payload.image_url = variant.image;
+  const { error } = await supabaseClient.from('variants').update(payload).eq('id', variant.id);
   if (error) throw error;
 }
 

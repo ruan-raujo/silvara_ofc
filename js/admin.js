@@ -7,6 +7,8 @@
 let catalog = { products: [] };
 let selectedProductId = null;
 let pendingVariantFile = null; // File object staged before "Adicionar cor"
+let editingProductId = null;   // set when the product form is in "edit" mode
+let editingVariantId = null;   // set when the variant form is in "edit" mode
 
 /* ---------- gate (login) ---------- */
 const gate = document.getElementById('gate');
@@ -63,7 +65,43 @@ document.getElementById('exportBtn').addEventListener('click', () => {
   exportCatalogAsFile(catalog);
 });
 
-/* ---------- add product ---------- */
+function clearProductForm() {
+  document.getElementById('newProdName').value = '';
+  document.getElementById('newProdRef').value = '';
+  document.getElementById('newProdLine').value = '';
+  document.getElementById('newProdPrice').value = '';
+  document.getElementById('newProdDesc').value = '';
+  document.getElementById('newProdSizes').value = '';
+}
+
+function enterEditProductMode(product) {
+  editingProductId = product.id;
+  document.getElementById('newProdName').value = product.name;
+  document.getElementById('newProdRef').value = product.ref;
+  document.getElementById('newProdLine').value = product.line;
+  document.getElementById('newProdPrice').value = product.price;
+  document.getElementById('newProdDesc').value = product.description;
+  document.getElementById('newProdSizes').value = product.sizes.join(', ');
+
+  document.getElementById('productFormTitle').textContent = 'Editando: ' + product.name;
+  document.getElementById('productFormSub').textContent = 'Altere os campos e clique em Salvar alterações.';
+  document.getElementById('addProductBtn').textContent = 'Salvar alterações';
+  document.getElementById('cancelEditProductBtn').style.display = 'block';
+  document.getElementById('newProdName').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function exitEditProductMode() {
+  editingProductId = null;
+  clearProductForm();
+  document.getElementById('productFormTitle').textContent = 'Nova peça / linha';
+  document.getElementById('productFormSub').textContent = 'Cadastre um novo produto (ex: outra camiseta, moletom, linha nova).';
+  document.getElementById('addProductBtn').textContent = 'Adicionar peça';
+  document.getElementById('cancelEditProductBtn').style.display = 'none';
+}
+
+document.getElementById('cancelEditProductBtn').addEventListener('click', exitEditProductMode);
+
+/* ---------- add / edit product ---------- */
 document.getElementById('addProductBtn').addEventListener('click', async () => {
   const name = document.getElementById('newProdName').value.trim();
   const ref = document.getElementById('newProdRef').value.trim();
@@ -76,6 +114,22 @@ document.getElementById('addProductBtn').addEventListener('click', async () => {
   if (isNaN(price) || price < 0) { alert('Informe um preço válido.'); return; }
 
   const sizes = sizesRaw ? sizesRaw.split(',').map(s => s.trim()).filter(Boolean) : ['P', 'M', 'G', 'GG'];
+
+  if (editingProductId) {
+    const product = { id: editingProductId, name, ref: ref || '—', line: line || 'Sem linha', description: desc || '', price, sizes };
+    try {
+      await updateProductDB(product);
+    } catch (err) {
+      alert('Erro ao salvar peça: ' + err.message);
+      return;
+    }
+    exitEditProductMode();
+    catalog = await loadCatalog();
+    selectedProductId = product.id;
+    renderAdmin();
+    showToast('Peça atualizada: ' + name);
+    return;
+  }
 
   const product = {
     id: uid('prod'),
@@ -95,13 +149,7 @@ document.getElementById('addProductBtn').addEventListener('click', async () => {
   }
 
   selectedProductId = product.id;
-
-  document.getElementById('newProdName').value = '';
-  document.getElementById('newProdRef').value = '';
-  document.getElementById('newProdLine').value = '';
-  document.getElementById('newProdPrice').value = '';
-  document.getElementById('newProdDesc').value = '';
-  document.getElementById('newProdSizes').value = '';
+  clearProductForm();
 
   catalog = await loadCatalog();
   renderAdmin();
@@ -133,6 +181,7 @@ function renderProductList() {
       </div>
       <div class="item-actions">
         <button class="icon-btn" data-action="select" title="Gerenciar cores">🎨</button>
+        <button class="icon-btn" data-action="edit" title="Editar peça">✏️</button>
         <button class="icon-btn danger" data-action="delete" title="Excluir peça">✕</button>
       </div>
     `;
@@ -140,10 +189,16 @@ function renderProductList() {
     row.querySelector('[data-action="select"]').addEventListener('click', (e) => {
       e.stopPropagation();
       selectedProductId = p.id;
+      exitEditVariantMode();
       renderAdmin();
+    });
+    row.querySelector('[data-action="edit"]').addEventListener('click', (e) => {
+      e.stopPropagation();
+      enterEditProductMode(p);
     });
     row.addEventListener('click', () => {
       selectedProductId = p.id;
+      exitEditVariantMode();
       renderAdmin();
     });
     row.querySelector('[data-action="delete"]').addEventListener('click', async (e) => {
@@ -184,6 +239,42 @@ varFileInput.addEventListener('change', (e) => {
   reader.readAsDataURL(file);
 });
 
+function clearVariantForm() {
+  document.getElementById('newVarName').value = '';
+  document.getElementById('newVarHex').value = '#a9c7de';
+  pendingVariantFile = null;
+  varFileDrop.classList.remove('has-preview');
+  varFileDrop.textContent = 'Clique para escolher uma foto';
+  varFileInput.value = '';
+}
+
+function enterEditVariantMode(variant) {
+  editingVariantId = variant.id;
+  document.getElementById('newVarName').value = variant.colorName;
+  document.getElementById('newVarHex').value = variant.hex;
+  pendingVariantFile = null;
+  varFileInput.value = '';
+  if (variant.image) {
+    varFileDrop.classList.add('has-preview');
+    varFileDrop.innerHTML = '<img src="' + variant.image + '" alt="preview">';
+  } else {
+    varFileDrop.classList.remove('has-preview');
+    varFileDrop.textContent = 'Clique para escolher uma foto (opcional, mantém a atual se não trocar)';
+  }
+  document.getElementById('addVariantBtn').textContent = 'Salvar alterações';
+  document.getElementById('cancelEditVariantBtn').style.display = 'block';
+  document.getElementById('newVarName').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function exitEditVariantMode() {
+  editingVariantId = null;
+  clearVariantForm();
+  document.getElementById('addVariantBtn').textContent = 'Adicionar cor';
+  document.getElementById('cancelEditVariantBtn').style.display = 'none';
+}
+
+document.getElementById('cancelEditVariantBtn').addEventListener('click', exitEditVariantMode);
+
 document.getElementById('addVariantBtn').addEventListener('click', async () => {
   const product = catalog.products.find(p => p.id === selectedProductId);
   if (!product) return;
@@ -191,6 +282,26 @@ document.getElementById('addVariantBtn').addEventListener('click', async () => {
   const name = document.getElementById('newVarName').value.trim();
   const hex = document.getElementById('newVarHex').value;
   if (!name) { alert('Dê um nome para a cor.'); return; }
+
+  if (editingVariantId) {
+    const variantId = editingVariantId;
+    const update = { id: variantId, colorName: name, hex };
+    try {
+      if (pendingVariantFile) {
+        showToast('Enviando foto...');
+        update.image = await uploadVariantImage(pendingVariantFile, variantId);
+      }
+      await updateVariantDB(update);
+    } catch (err) {
+      alert('Erro ao salvar cor: ' + err.message);
+      return;
+    }
+    exitEditVariantMode();
+    catalog = await loadCatalog();
+    renderAdmin();
+    showToast('Cor atualizada: ' + name);
+    return;
+  }
 
   const variantId = uid('var');
   let imageUrl = null;
@@ -212,11 +323,7 @@ document.getElementById('addVariantBtn').addEventListener('click', async () => {
     return;
   }
 
-  document.getElementById('newVarName').value = '';
-  pendingVariantFile = null;
-  varFileDrop.classList.remove('has-preview');
-  varFileDrop.textContent = 'Clique para escolher uma foto';
-  varFileInput.value = '';
+  clearVariantForm();
 
   catalog = await loadCatalog();
   renderAdmin();
@@ -262,9 +369,14 @@ function renderVariantPanel() {
         <div class="item-sub">${v.image ? 'Com foto' : 'Sem foto'}</div>
       </div>
       <div class="item-actions">
+        <button class="icon-btn" data-action="edit" title="Editar cor">✏️</button>
         <button class="icon-btn danger" data-action="delete" title="Excluir cor">✕</button>
       </div>
     `;
+
+    row.querySelector('[data-action="edit"]').addEventListener('click', () => {
+      enterEditVariantMode(v);
+    });
 
     row.querySelector('[data-action="delete"]').addEventListener('click', async () => {
       if (!confirm('Excluir a cor "' + v.colorName + '"?')) return;

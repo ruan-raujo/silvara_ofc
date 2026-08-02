@@ -49,8 +49,8 @@
       <!-- LEFT: products / lines -->
       <div>
         <div class="card">
-          <h2>Nova peça / linha</h2>
-          <p class="card-sub">Cadastre um novo produto (ex: outra camiseta, moletom, linha nova).</p>
+          <h2 id="productFormTitle">Nova peça / linha</h2>
+          <p class="card-sub" id="productFormSub">Cadastre um novo produto (ex: outra camiseta, moletom, linha nova).</p>
 
           <div class="field-row">
             <div class="field">
@@ -85,6 +85,7 @@
           </div>
 
           <button class="btn primary" id="addProductBtn" style="width:100%;">Adicionar peça</button>
+          <button class="btn" id="cancelEditProductBtn" style="width:100%; margin-top:8px; display:none;">Cancelar edição</button>
         </div>
 
         <div class="card">
@@ -120,6 +121,7 @@
           </div>
 
           <button class="btn primary" id="addVariantBtn" style="width:100%;">Adicionar cor</button>
+          <button class="btn" id="cancelEditVariantBtn" style="width:100%; margin-top:8px; display:none;">Cancelar edição</button>
 
           <div style="margin-top:18px;">
             <div id="variantList"></div>
