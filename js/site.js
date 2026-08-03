@@ -181,7 +181,6 @@ function renderAll() {
   document.getElementById('lineSpec').textContent = product.line;
   document.getElementById('sizeName').textContent = currentSize || '—';
   document.getElementById('priceValue').textContent = formatBRL(product.price);
-  document.getElementById('installmentValue').textContent = 'ou 2x de ' + formatBRL(product.price / 2);
 
   renderSwatches(product);
   renderSizes(variant);
