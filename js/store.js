@@ -1,7 +1,7 @@
 /* ============================================================
    LEWOLYTA — Catálogo (dados)
-   Agora guardado no Supabase (banco de dados de verdade na nuvem),
-   em vez de localStorage. Todo mundo que abrir o site vê os mesmos dados.
+   Guardado no Supabase. Cada cor (variant) agora também guarda
+   quais tamanhos da peça estão disponíveis para ela.
    ============================================================ */
 
 function uid(prefix) {
@@ -49,7 +49,8 @@ async function loadCatalog() {
           id: v.id,
           colorName: v.color_name,
           hex: v.hex,
-          image: v.image_url
+          image: v.image_url,
+          sizes: v.sizes || []
         }))
     }))
   };
@@ -93,7 +94,8 @@ async function addVariantDB(variant) {
     product_id: variant.product_id,
     color_name: variant.colorName,
     hex: variant.hex,
-    image_url: variant.image
+    image_url: variant.image,
+    sizes: variant.sizes || []
   });
   if (error) throw error;
 }
@@ -104,6 +106,7 @@ async function updateVariantDB(variant) {
     hex: variant.hex
   };
   if (variant.image !== undefined) payload.image_url = variant.image;
+  if (variant.sizes !== undefined) payload.sizes = variant.sizes;
   const { error } = await supabaseClient.from('variants').update(payload).eq('id', variant.id);
   if (error) throw error;
 }

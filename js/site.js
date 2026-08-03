@@ -17,6 +17,17 @@ function currentProduct() {
   return catalog.products.find(p => p.id === currentProductId) || null;
 }
 
+// Tamanhos realmente disponíveis para uma cor específica.
+// Se a cor não tiver uma lista própria definida, cai de volta pra
+// lista geral da peça (mantém compatível com cores cadastradas antes
+// dessa funcionalidade existir).
+function availableSizesFor(product, variant) {
+  if (variant && Array.isArray(variant.sizes) && variant.sizes.length > 0) {
+    return variant.sizes;
+  }
+  return product.sizes || [];
+}
+
 function renderProductPicker() {
   const wrap = document.getElementById('modelGalleryWrap');
   productPicker.innerHTML = '';
@@ -80,25 +91,59 @@ function renderSwatches(product) {
       document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
       el.classList.add('active');
       renderVariant(product, v);
+
+      // Ao trocar de cor, os tamanhos disponíveis podem mudar —
+      // se o tamanho selecionado não existir nessa cor, escolhe o primeiro disponível.
+      const sizes = availableSizesFor(product, v);
+      if (!currentSize || !sizes.includes(currentSize)) {
+        currentSize = sizes[0] || null;
+      }
+      renderSizes(product, v);
     });
     swatchRow.appendChild(el);
   });
 }
 
-function renderSizes(product) {
+function renderSizes(product, variant) {
   sizeRow.innerHTML = '';
-  product.sizes.forEach((s) => {
+  const allSizes = product.sizes || [];
+  const available = availableSizesFor(product, variant);
+
+  if (allSizes.length === 0) {
+    document.getElementById('sizeName').textContent = '—';
+    updateAddButtonState();
+    return;
+  }
+
+  allSizes.forEach((s) => {
+    const isAvailable = available.includes(s);
     const btn = document.createElement('button');
-    btn.className = 'size-btn' + (s === currentSize ? ' active' : '');
+    btn.className = 'size-btn' + (s === currentSize ? ' active' : '') + (isAvailable ? '' : ' unavailable');
     btn.textContent = s;
-    btn.addEventListener('click', () => {
-      currentSize = s;
-      document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById('sizeName').textContent = s;
-    });
+
+    if (!isAvailable) {
+      btn.disabled = true;
+      btn.title = 'Sem estoque nesta cor';
+    } else {
+      btn.addEventListener('click', () => {
+        currentSize = s;
+        document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('sizeName').textContent = s;
+        updateAddButtonState();
+      });
+    }
     sizeRow.appendChild(btn);
   });
+
+  document.getElementById('sizeName').textContent = currentSize || '—';
+  updateAddButtonState();
+}
+
+function updateAddButtonState() {
+  const addBtn = document.getElementById('addBtn');
+  if (!addBtn) return;
+  addBtn.disabled = !currentSize;
 }
 
 function renderAll() {
@@ -118,14 +163,19 @@ function renderAll() {
     document.getElementById('lineSpec').textContent = '—';
     document.getElementById('priceValue').textContent = 'R$ 0,00';
     document.getElementById('installmentValue').textContent = '';
+    updateAddButtonState();
     return;
   }
 
   if (!currentVariantId || !product.variants.find(v => v.id === currentVariantId)) {
     currentVariantId = product.variants[0] ? product.variants[0].id : null;
   }
-  if (!currentSize || !product.sizes.includes(currentSize)) {
-    currentSize = product.sizes[0] || '—';
+
+  const variant = product.variants.find(v => v.id === currentVariantId) || null;
+  const sizesForVariant = availableSizesFor(product, variant);
+
+  if (!currentSize || !sizesForVariant.includes(currentSize)) {
+    currentSize = sizesForVariant[0] || null;
   }
 
   document.getElementById('prodName').textContent = product.name;
@@ -135,20 +185,19 @@ function renderAll() {
   document.getElementById('refEyebrow').textContent = 'Ref. ' + product.ref + ' — Mostruário';
   document.getElementById('refSpec').textContent = product.ref;
   document.getElementById('lineSpec').textContent = product.line;
-  document.getElementById('sizeName').textContent = currentSize;
+  document.getElementById('sizeName').textContent = currentSize || '—';
   document.getElementById('priceValue').textContent = formatBRL(product.price);
   document.getElementById('installmentValue').textContent = 'ou 3x de ' + formatBRL(product.price / 3);
 
   renderSwatches(product);
-  renderSizes(product);
+  renderSizes(product, variant);
 
-  const variant = product.variants.find(v => v.id === currentVariantId);
   if (variant) renderVariant(product, variant);
 }
 
 document.getElementById('addBtn').addEventListener('click', () => {
   const product = currentProduct();
-  if (!product) return;
+  if (!product || !currentSize) return;
   const variant = product.variants.find(v => v.id === currentVariantId);
   feedback.textContent = 'Adicionado: ' + product.name + ' — ' + (variant ? variant.colorName : '') + ' — Tam. ' + currentSize + '.';
 });
