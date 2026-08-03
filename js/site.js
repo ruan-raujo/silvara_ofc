@@ -17,15 +17,10 @@ function currentProduct() {
   return catalog.products.find(p => p.id === currentProductId) || null;
 }
 
-// Tamanhos realmente disponíveis para uma cor específica.
-// Se a cor não tiver uma lista própria definida, cai de volta pra
-// lista geral da peça (mantém compatível com cores cadastradas antes
-// dessa funcionalidade existir).
-function availableSizesFor(product, variant) {
-  if (variant && Array.isArray(variant.sizes) && variant.sizes.length > 0) {
-    return variant.sizes;
-  }
-  return product.sizes || [];
+// Tamanhos disponíveis são só os que foram cadastrados naquela cor
+// específica (cada cor digita os seus próprios, no admin).
+function availableSizesFor(variant) {
+  return (variant && Array.isArray(variant.sizes)) ? variant.sizes : [];
 }
 
 function renderProductPicker() {
@@ -92,47 +87,46 @@ function renderSwatches(product) {
       el.classList.add('active');
       renderVariant(product, v);
 
-      // Ao trocar de cor, os tamanhos disponíveis podem mudar —
-      // se o tamanho selecionado não existir nessa cor, escolhe o primeiro disponível.
-      const sizes = availableSizesFor(product, v);
+      // Ao trocar de cor, os tamanhos disponíveis mudam completamente —
+      // cada cor tem sua própria lista, digitada no admin.
+      const sizes = availableSizesFor(v);
       if (!currentSize || !sizes.includes(currentSize)) {
         currentSize = sizes[0] || null;
       }
-      renderSizes(product, v);
+      renderSizes(v);
     });
     swatchRow.appendChild(el);
   });
 }
 
-function renderSizes(product, variant) {
+function renderSizes(variant) {
   sizeRow.innerHTML = '';
-  const allSizes = product.sizes || [];
-  const available = availableSizesFor(product, variant);
+  const sizeHintEl = document.getElementById('sizeHint');
+  const sizes = availableSizesFor(variant);
 
-  if (allSizes.length === 0) {
+  if (sizes.length === 0) {
+    if (sizeHintEl) {
+      sizeHintEl.textContent = 'Nenhum tamanho cadastrado para esta cor ainda.';
+      sizeHintEl.style.display = 'block';
+    }
     document.getElementById('sizeName').textContent = '—';
     updateAddButtonState();
     return;
   }
 
-  allSizes.forEach((s) => {
-    const isAvailable = available.includes(s);
-    const btn = document.createElement('button');
-    btn.className = 'size-btn' + (s === currentSize ? ' active' : '') + (isAvailable ? '' : ' unavailable');
-    btn.textContent = s;
+  if (sizeHintEl) sizeHintEl.style.display = 'none';
 
-    if (!isAvailable) {
-      btn.disabled = true;
-      btn.title = 'Sem estoque nesta cor';
-    } else {
-      btn.addEventListener('click', () => {
-        currentSize = s;
-        document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById('sizeName').textContent = s;
-        updateAddButtonState();
-      });
-    }
+  sizes.forEach((s) => {
+    const btn = document.createElement('button');
+    btn.className = 'size-btn' + (s === currentSize ? ' active' : '');
+    btn.textContent = s;
+    btn.addEventListener('click', () => {
+      currentSize = s;
+      document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('sizeName').textContent = s;
+      updateAddButtonState();
+    });
     sizeRow.appendChild(btn);
   });
 
@@ -172,7 +166,7 @@ function renderAll() {
   }
 
   const variant = product.variants.find(v => v.id === currentVariantId) || null;
-  const sizesForVariant = availableSizesFor(product, variant);
+  const sizesForVariant = availableSizesFor(variant);
 
   if (!currentSize || !sizesForVariant.includes(currentSize)) {
     currentSize = sizesForVariant[0] || null;
@@ -190,7 +184,7 @@ function renderAll() {
   document.getElementById('installmentValue').textContent = 'ou 3x de ' + formatBRL(product.price / 3);
 
   renderSwatches(product);
-  renderSizes(product, variant);
+  renderSizes(variant);
 
   if (variant) renderVariant(product, variant);
 }

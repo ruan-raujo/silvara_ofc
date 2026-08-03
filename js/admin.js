@@ -1,6 +1,6 @@
 /* ============================================================
    LEWOLYTA — Painel administrador
-   Login de verdade via Supabase Auth (email + senha).
+   Login via Supabase Auth (email + senha).
    Crie o usuário admin no painel do Supabase: Authentication → Users → Add user.
    ============================================================ */
 
@@ -242,6 +242,7 @@ varFileInput.addEventListener('change', (e) => {
 function clearVariantForm() {
   document.getElementById('newVarName').value = '';
   document.getElementById('newVarHex').value = '#a9c7de';
+  document.getElementById('newVarSizes').value = '';
   pendingVariantFile = null;
   varFileDrop.classList.remove('has-preview');
   varFileDrop.textContent = 'Clique para escolher uma foto';
@@ -252,6 +253,7 @@ function enterEditVariantMode(variant) {
   editingVariantId = variant.id;
   document.getElementById('newVarName').value = variant.colorName;
   document.getElementById('newVarHex').value = variant.hex;
+  document.getElementById('newVarSizes').value = (variant.sizes || []).join(', ');
   pendingVariantFile = null;
   varFileInput.value = '';
   if (variant.image) {
@@ -261,6 +263,7 @@ function enterEditVariantMode(variant) {
     varFileDrop.classList.remove('has-preview');
     varFileDrop.textContent = 'Clique para escolher uma foto (opcional, mantém a atual se não trocar)';
   }
+
   document.getElementById('addVariantBtn').textContent = 'Salvar alterações';
   document.getElementById('cancelEditVariantBtn').style.display = 'block';
   document.getElementById('newVarName').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -281,11 +284,18 @@ document.getElementById('addVariantBtn').addEventListener('click', async () => {
 
   const name = document.getElementById('newVarName').value.trim();
   const hex = document.getElementById('newVarHex').value;
+  const sizesRaw = document.getElementById('newVarSizes').value.trim();
   if (!name) { alert('Dê um nome para a cor.'); return; }
+
+  const sizes = sizesRaw ? sizesRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+  if (sizes.length === 0) {
+    const proceed = confirm('Nenhum tamanho informado — essa cor ficará sem tamanhos disponíveis. Continuar mesmo assim?');
+    if (!proceed) return;
+  }
 
   if (editingVariantId) {
     const variantId = editingVariantId;
-    const update = { id: variantId, colorName: name, hex };
+    const update = { id: variantId, colorName: name, hex, sizes };
     try {
       if (pendingVariantFile) {
         showToast('Enviando foto...');
@@ -316,7 +326,8 @@ document.getElementById('addVariantBtn').addEventListener('click', async () => {
       product_id: product.id,
       colorName: name,
       hex,
-      image: imageUrl
+      image: imageUrl,
+      sizes
     });
   } catch (err) {
     alert('Erro ao salvar cor: ' + err.message);
@@ -362,11 +373,15 @@ function renderVariantPanel() {
       ? `<img class="thumb" src="${v.image}" alt="${escapeHtml(v.colorName)}">`
       : `<div class="thumb-color no-photo" style="background:${v.hex}"></div>`;
 
+    const sizesLabel = (v.sizes && v.sizes.length > 0)
+      ? 'Tamanhos: ' + v.sizes.join(', ')
+      : 'Nenhum tamanho cadastrado';
+
     row.innerHTML = `
       ${thumbHtml}
       <div class="item-main">
         <div class="item-title">${escapeHtml(v.colorName)}</div>
-        <div class="item-sub">${v.image ? 'Com foto' : 'Sem foto'}</div>
+        <div class="item-sub">${v.image ? 'Com foto' : 'Sem foto'} · ${escapeHtml(sizesLabel)}</div>
       </div>
       <div class="item-actions">
         <button class="icon-btn" data-action="edit" title="Editar cor">✏️</button>
